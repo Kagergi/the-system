@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The System</title>
+<meta name="theme-color" content="#05070f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#05070f;--ink:#e6f1ff;--mute:#8aa0c8;--acc:#4cc9ff;--vio:#8b6cff;--ok:#5ef2b0;--warn:#ff6b7a;--line:#23407a}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(120% 60% at 50% 0,#10204a,var(--bg) 70%) fixed var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:480px;margin:0 auto;padding:14px 14px 130px}
+.win{border:1px solid var(--acc);background:#0a1128e8;box-shadow:0 0 14px #4cc9ff33,inset 0 0 22px #4cc9ff14;padding:14px;margin-bottom:14px;border-radius:4px}
+h2{margin:0 0 10px;font-size:13px;letter-spacing:.22em;text-transform:uppercase;text-align:center;color:var(--acc);border-bottom:1px solid var(--line);padding-bottom:8px}
+.big{font-size:30px;font-weight:800;line-height:1.15;text-shadow:0 0 12px #4cc9ff99}
+.mute{color:var(--mute);font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
+.bar{height:8px;background:#16244a;margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--vio),var(--acc))}
+input,select,button{font:inherit;color:var(--ink);background:#0d1736;border:1px solid var(--line);border-radius:4px;padding:10px;width:100%;min-width:0}
+button{cursor:pointer}
+.go{background:linear-gradient(90deg,var(--vio),var(--acc));border:0;color:#050914;font-weight:800;margin-top:10px}
+.s{width:auto;padding:5px 11px}
+.item{display:block;text-align:left;margin-top:8px}
+.done{border-color:var(--ok);color:var(--ok)}
+.set{display:grid;grid-template-columns:18px 1fr 1fr 44px 40px;gap:8px;margin-top:8px;align-items:center}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cell{border:1px solid var(--line);padding:8px}
+.cell b{display:block;font-size:22px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal i{aspect-ratio:1;background:#16244a;font:normal 10px system-ui;display:grid;place-items:center;color:var(--mute)}
+.cal i.on{background:var(--acc);color:#050914}
+.cal i.miss{border:1px solid var(--warn)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#070c1f;border-top:1px solid var(--line)}
+nav button{border:0;background:none;color:var(--mute);padding:16px 4px}
+nav button[aria-selected=true]{color:var(--acc);font-weight:800}
+#timer{position:fixed;left:14px;right:14px;bottom:62px;max-width:450px;margin:0 auto}
+#over{position:fixed;inset:0;background:#02040af2;display:grid;place-items:center;padding:22px;z-index:5;text-align:center}
+#over .win{width:100%;max-width:380px}
+svg{width:100%;height:auto;display:block}
+svg text{fill:var(--mute);font-size:10px}
+[hidden]{display:none!important}
+button{transition:transform .08s,box-shadow .2s;touch-action:manipulation}button:active{transform:scale(.96);box-shadow:0 0 18px var(--acc)}
+.win{position:relative;animation:open .35s ease-out}
+.win:before,.win:after{content:"";position:absolute;width:14px;height:14px;border:2px solid #bfeaff}
+.win:before{top:-2px;left:-2px;border-right:0;border-bottom:0}.win:after{bottom:-2px;right:-2px;border-left:0;border-top:0}
+@keyframes open{from{opacity:0;transform:scaleY(.6)}}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.seg button[aria-pressed=true]{background:var(--acc);color:#050914;font-weight:800}
+.item{padding:14px;border-left:4px solid var(--vio)}.item.done{border-left-color:var(--ok)}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;opacity:.6}
+#battle{position:fixed;inset:0;z-index:4;background:radial-gradient(circle at 50% 30%,#152a66,#03050c 70%);overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 18px 24px;text-align:center}
+#battle>div{max-width:420px;margin:0 auto}
+.step{display:grid;grid-template-columns:64px 1fr 64px;gap:10px;align-items:center;margin-top:14px}
+.step button{font-size:28px;height:64px}.step input{font-size:36px;font-weight:800;text-align:center;border:0;border-bottom:2px solid var(--acc);background:none}
+.step input{-moz-appearance:textfield}.step input::-webkit-inner-spin-button{-webkit-appearance:none}
+.ring{width:240px;margin:20px auto}.ring text{fill:var(--ink);font-size:30px;font-weight:800}
+.pips{display:flex;gap:6px;justify-content:center;margin:12px 0}.pips i{width:34px;height:8px;background:#16244a}.pips i.on{background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.xp{position:fixed;left:0;right:0;top:40%;text-align:center;font-size:40px;font-weight:900;color:var(--ok);text-shadow:0 0 20px var(--ok);pointer-events:none;z-index:9;animation:rise 1.2s forwards}
+@keyframes rise{to{transform:translateY(-120px);opacity:0}}
+nav{padding-bottom:env(safe-area-inset-bottom)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#fx{display:none}}
+</style></head><body><canvas id="fx" aria-hidden="true"></canvas><main>
+<p class="mute" id="status">The System is loading…</p>
+
+<section id="quest">
+<div class="win"><h2 id="gateh">Daily quest</h2><div class="big" id="gate"></div><div class="mute" id="gatesub"></div><div class="seg" id="place"><button data-v="0">🏛 Gym</button><button data-v="1">🏠 No gym</button></div><div id="plan"></div></div>
+<div class="win" id="penalty" hidden></div>
+<div class="win"><h2>Recovery quests</h2><div id="habits"></div></div>
+<div class="win"><h2>Weekly raid</h2><div id="raid"></div></div>
+</section>
+
+<section id="log" hidden>
+<div class="win"><h2>Extra training</h2>
+<select id="ex" aria-label="Exercise"></select><input id="custom" placeholder="Exercise name" hidden style="margin-top:8px">
+<div class="mute" id="cue" style="margin-top:8px"></div><div id="sets"></div>
+<div class="row"><button id="addset">+ Set</button></div><button id="save" class="go" disabled>Save to System</button>
+<div class="mute" id="msg" role="status" style="margin-top:8px"></div></div>
+<div class="win"><h2>Battle history</h2><div id="history"></div></div>
+<div class="win"><h2>Settings</h2><button id="snd"></button><div class="row"><button id="export">Back up data</button><button id="import">Restore</button></div><input type="file" id="file" accept=".json,application/json" hidden></div>
+</section>
+
+<section id="statusw" hidden>
+<div class="win"><h2>Status</h2><div class="row"><div><div class="mute">Name</div><b>Shaurya · Player</b><div class="mute" id="title"></div></div><div style="text-align:right"><div class="big" id="rank"></div><div class="mute" id="level"></div></div></div>
+<div class="bar"><i id="xpbar"></i></div><div class="mute" id="xptext"></div>
+<div class="grid" id="stats" style="margin-top:12px"></div><div class="mute" id="free" style="margin-top:8px"></div></div>
+<div class="win"><h2>Physique map</h2><div id="radar"></div><div id="muscles"></div></div>
+<div class="win"><h2>Last 5 weeks</h2><div class="cal" id="cal"></div></div>
+<div class="win"><h2>Strength trend</h2><select id="pick" aria-label="Exercise trend"></select><div id="trend"></div></div>
+<div class="win"><h2>Skills and titles</h2><div id="skills"></div></div>
+</section>
+</main>
+<div id="battle" hidden role="dialog" aria-label="Battle"><div id="arena"></div></div>
+<nav><button data-t="quest" aria-selected="true">⚔ Quest</button><button data-t="statusw">◈ Status</button><button data-t="log">▤ Archive</button></nav>
+<div id="over" hidden role="dialog"><div class="win"><h2>Notification</h2><div class="big" id="overh"></div><p id="overp"></p><button class="go" id="overb"></button></div></div>
+<script>
+const START="2027-01-01";
+// [gym name, no-gym name, muscle, rep target, cue]
+const GATES={
+1:["Zeus","Back + Shoulders",[["Lat pulldown","Backpack row","Back"],["Dumbbell shoulder press","Pike push-up","Shoulders"],["Lateral raise","Backpack lateral raise","Shoulders"]]],
+2:["Hercules","Chest + Arms",[["Bench press","Push-up","Chest"],["Dumbbell curl","Backpack curl","Arms"],["Cable triceps pushdown","Chair dip","Arms"]]],
+3:["Hermes","Legs",[["Back squat","Bulgarian split squat","Legs"],["Romanian deadlift","Single-leg glute bridge","Legs"],["Walking lunge","Reverse lunge","Legs"]]],
+4:["Spidey","Skills",[["Pull-up","Table inverted row","Back","3–8"],["Wall handstand","Wall handstand","Shoulders","15–30 sec","Clear the space and learn how to step down safely first."],["Spiderman push-up","Spiderman push-up","Chest","6–10"]]],
+5:["Apollo","Upper body + Push-up plus",[["Incline dumbbell press","Decline push-up","Chest"],["Seated cable row","Table inverted row","Back"],["Push-up plus","Push-up plus","Shoulders","8–12","At the top of a push-up, push the floor away to spread your shoulder blades."]]],
+6:["Atlas","Legs + Core",[["Leg press","Tempo bodyweight squat","Legs"],["Hanging knee raise","Lying leg raise","Core"],["Plank","Plank","Core","30–45 sec"]]]};
+const CINDY=["Cindy rounds","Cindy rounds","Back","rounds in 20 min","One round: 5 pull-ups, 10 push-ups, 15 air squats. Log total rounds as reps."];
+const MUSCLES=["Back","Shoulders","Chest","Arms","Legs","Core"];
+const RANKS=[["S",40],["A",28],["B",18],["C",10],["D",5],["E",1]];
+const BOSSES=["Iron Golem","Frost Wyrm","Stone Titan","Ash Hydra","Storm Colossus","Night Minotaur"];
+const HABITS=[["sleep","Slept 7+ hours"],["protein","Ate protein with every meal"],["mobility","Stretched or did mobility"]];
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const day=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const num=s=>Math.round(Date.parse(s+"T00:00:00Z")/864e5);
+const str=n=>new Date(n*864e5).toISOString().slice(0,10);
+const dow=d=>new Date(d+"T00:00:00Z").getUTCDay();
+const today=()=>day(new Date());
+const target=d=>d<"2027-01-15"?2:3;
+let entries=[],profile={},store,ready=false,got={e:false,p:false};
+
+const slots=d=>{const g=GATES[dow(d)];if(!g)return[];return dow(d)==4&&profile.cindy?[CINDY]:g[2]};
+const need=(d,s)=>s===CINDY?1:target(d);
+const hit=(list,d,s)=>list.some(e=>(e.name==s[0]||e.name==s[1])&&e.sets.length>=need(d,s));
+// a saved Cindy entry also clears its day if the switch is changed later
+const cleared=(list,d)=>{const s=slots(d);return (s.length&&s.every(x=>hit(list,d,x)))||(dow(d)==4&&list.some(e=>e.name==CINDY[0]))};
+const muscleOf=n=>{if(n==CINDY[0])return"Back";for(const g of Object.values(GATES))for(const s of g[2])if(s[0]==n||s[1]==n)return s[2];return null};
+const habitsOn=d=>(profile.habits||{})[d]||[];
+const weekStart=d=>{const n=num(d);return n-(dow(d)+6)%7};
+
+function compute(){
+ const m={};for(const e of entries)if(e.date>=START)(m[e.date]=m[e.date]||[]).push(e);
+ const t=today();let xp=0,sets=0,reps=0;const mus={},weeks={},clears=[];
+ for(const k of MUSCLES)mus[k]=0;
+ for(const[d,l]of Object.entries(m)){
+  let n=0;for(const e of l){n+=e.sets.length;reps+=e.sets.reduce((a,x)=>a+x.r,0);const g=muscleOf(e.name);if(g)mus[g]+=e.sets.length}
+  sets+=n;xp+=10*Math.min(30,n);
+  if(cleared(l,d)){xp+=100;clears.push(d);weeks[weekStart(d)]=(weeks[weekStart(d)]||0)+1}
+ }
+ let habitCount=0;for(const[d,h]of Object.entries(profile.habits||{}))if(d>=START)habitCount+=h.length;
+ xp+=habitCount*10;
+ // a raid needs every training day of the week (week of 1 Jan only has two)
+ const raidGoal=w=>[0,1,2,3,4,5].filter(i=>str(w+i)>=START).length;
+ const raids=Object.entries(weeks).filter(([w,c])=>c>=raidGoal(+w)).length;
+ xp+=raids*300;
+ let level=1,nxt=200,left=xp;while(left>=nxt){left-=nxt;level++;nxt+=100}
+ let streak=0,best=0,run=0,p=null;const days=Object.keys(m).map(num).sort((a,b)=>a-b);
+ for(const d of days){run=p!=null&&d-p<=2?run+1:1;p=d;best=Math.max(best,run)}
+ if(p!=null&&num(t)-p<=2)streak=run;
+ const bestSet=names=>Math.max(0,...entries.filter(e=>e.date>=START&&names.includes(e.name)).flatMap(e=>e.sets.map(x=>x.r)));
+ return{m,xp,level,nxt,left,streak,best,sets,reps,mus,clears,raids,raidGoal,habitCount,rank:RANKS.find(r=>level>=r[1])[0],
+  pull:bestSet(["Pull-up"]),hand:bestSet(["Wall handstand"]),push:bestSet(["Push-up","Spiderman push-up","Decline push-up","Push-up plus"]),squat:bestSet(["Tempo bodyweight squat"])};
+}
+
+const saveProfile=async()=>{try{await store.saveProfile(profile)}catch(_){$("status").textContent="Couldn't save that. Try again."}};
+const queue=[];
+function notify(h,p,b,fn){if(!$("over").hidden){queue.push([h,p,b,fn]);return}$("overh").textContent=h;$("overp").textContent=p;$("overb").textContent=b;$("over").hidden=false;$("overb").onclick=()=>{$("over").hidden=true;fn&&fn();if(queue.length)notify(...queue.shift())}}
+const bar=pct=>{const b=el("div","bar"),i=el("i");i.style.width=Math.min(100,pct)+"%";b.append(i);return b};
+const svg=(W,H)=>{const ns="http://www.w3.org/2000/svg",s=document.createElementNS(ns,"svg");s.setAttribute("viewBox",`0 0 ${W} ${H}`);
+ s.add=(t,a,x)=>{const n=document.createElementNS(ns,t);for(const k in a)n.setAttribute(k,a[k]);if(x!=null)n.textContent=x;s.appendChild(n)};return s};
+
+function render(){
+ const s=compute(),t=today(),pre=t<START,d=pre?START:t,g=GATES[dow(d)],list=s.m[d]||[],pl=+(profile.place||0);
+ document.querySelectorAll('#place button').forEach(b=>b.setAttribute("aria-pressed",+b.dataset.v==pl));
+ $("gateh").textContent=pre?"First quest · 1 January":"Daily quest";
+ $("gate").textContent=g?"Gate of "+g[0]:"Hypnos";
+ $("gatesub").textContent=g?(cleared(list,d)&&!pre?"CLEARED · +100 XP":g[1]+" · clear all for +100 XP"):"Rest day. The System orders you to recover.";
+ $("plan").replaceChildren(...slots(d).map(x=>{const ok=!pre&&hit(list,d,x);
+  const b=el("button","item"+(ok?" done":""),(ok?"✓ ":"◇ ")+x[pl]+" · "+(x===CINDY?x[3]:need(d,x)+" × "+(x[3]||"8–12")));
+  b.onclick=()=>battle(x,x[pl],d);return b}));
+ // penalty: last training day was missed
+ let y=num(t)-1;if(dow(str(y))==0)y--;const yd=str(y),done=(profile.penalty||[]).includes(yd);
+ $("penalty").hidden=!(yd>=START&&!cleared(s.m[yd]||[],yd)&&!done);
+ if(!$("penalty").hidden){const b=el("button","go","Penalty served");b.onclick=()=>{profile.penalty=[...(profile.penalty||[]),yd];saveProfile();render()};
+  $("penalty").replaceChildren(el("h2","","Penalty quest"),el("div","",`You left the ${GATES[dow(yd)][0]} gate uncleared. Take a 10-minute walk.`),b)}
+ $("habits").replaceChildren(...HABITS.map(([k,n])=>{const ok=habitsOn(t).includes(k),b=el("button","item"+(ok?" done":""),(ok?"✓ ":"◇ ")+n+" · +10 XP");
+  b.disabled=pre;b.onclick=()=>{const h=habitsOn(t);profile.habits={...profile.habits,[t]:ok?h.filter(z=>z!=k):[...h,k]};saveProfile();render()};return b}));
+ const w=weekStart(d),goal=s.raidGoal(w),c=s.clears.filter(x=>weekStart(x)==w).length,boss=BOSSES[Math.floor((w-weekStart(START))/7)%6];
+ $("raid").replaceChildren(el("div","big",boss),el("div","mute",c>=goal?"Defeated · +300 XP":`Clear ${goal} gates this week. ${goal-c} to go.`),bar(100*(goal-c)/goal),el("div","mute","Boss HP"));
+ // status window
+ $("rank").textContent=s.rank+"-Rank";$("level").textContent="Level "+s.level;
+ $("xpbar").style.width=100*s.left/s.nxt+"%";$("xptext").textContent=`${s.left} / ${s.nxt} XP · streak ${s.streak} (best ${s.best}) · raids won ${s.raids}`;
+ const base={STR:s.mus.Chest+s.mus.Arms+s.mus.Back,AGI:s.mus.Legs,END:Math.floor(s.reps/10),VIT:s.habitCount+s.clears.length},al=profile.alloc||{};
+ const free=3*(s.level-1)-Object.values(al).reduce((a,b)=>a+b,0);
+ $("stats").replaceChildren(...Object.entries(base).map(([k,v])=>{const c=el("div","cell");c.append(el("span","mute",k),el("b","",10+Math.floor(v/5)+(al[k]||0)));
+  if(free>0){const b=el("button","s","+1");b.onclick=()=>{profile.alloc={...al,[k]:(al[k]||0)+1};saveProfile();render()};c.append(b)}return c}));
+ $("free").textContent="Stat points to assign: "+Math.max(0,free);
+ const mr=v=>v>=600?"S":v>=350?"A":v>=200?"B":v>=100?"C":v>=40?"D":"E";
+ const r=svg(300,230),max=Math.max(20,...Object.values(s.mus)),pt=(i,f)=>[150+85*f*Math.sin(i*Math.PI/3),115-85*f*Math.cos(i*Math.PI/3)];
+ for(const f of[.33,.66,1])r.add("polygon",{points:MUSCLES.map((_,i)=>pt(i,f)).join(" "),fill:"none",stroke:"#23407a"});
+ r.add("polygon",{points:MUSCLES.map((k,i)=>pt(i,Math.max(.05,s.mus[k]/max))).join(" "),fill:"#4cc9ff55",stroke:"#4cc9ff","stroke-width":2});
+ MUSCLES.forEach((k,i)=>{const[x,y]=pt(i,1.22);r.add("text",{x,y:y+3,"text-anchor":"middle"},k+" "+mr(s.mus[k]))});
+ $("radar").replaceChildren(r);
+ $("muscles").replaceChildren(el("div","mute","Muscle ranks rise with total sets: D 40, C 100, B 200, A 350, S 600."));
+ const from=weekStart(t)-28;
+ $("cal").replaceChildren(..."MTWTFSS".split("").map(x=>el("span","mute",x)),...Array.from({length:35},(_,i)=>{const k=str(from+i);
+  return el("i",s.m[k]?"on":(k>=START&&k<t&&dow(k)!=0?"miss":""),+k.slice(8))}));
+ const sk=[["First Gate: clear one day",s.clears.length>=1],["Raider: defeat a weekly boss",s.raids>=1],["Unbroken: 7-session streak",s.best>=7],["Skyward Grip: 5 pull-ups in a set",s.pull>=5],["Olympian Grip: 12 pull-ups in a set",s.pull>=12],["Inverted: 30-second wall handstand",s.hand>=30],["Iron Chest: 30 push-ups in a set",s.push>=30],["Gate Breaker: 50 gates cleared",s.clears.length>=50],["Demigod: 1,000 total sets",s.sets>=1000],["Greek God: reach S-Rank",s.rank=="S"]];
+ $("title").textContent="Title: "+([...sk].reverse().find(x=>x[1])?.[0].split(":")[0]||"The Unawakened");
+ const ready_=s.pull>=5&&s.push>=10&&s.squat>=15;
+ const job=el("button","item"+(profile.cindy?" done":""),profile.cindy?"Job change: Thursday is now Cindy (tap to revert)":ready_?"Job change ready: replace Spidey with Cindy":`Job change locked: Cindy. Pull-ups ${s.pull}/5, push-ups ${s.push}/10, squats ${s.squat}/15`);
+ job.disabled=!profile.cindy&&!ready_;job.onclick=()=>{profile.cindy=!profile.cindy;saveProfile();fill();render()};
+ $("skills").replaceChildren(job,...sk.map(([n,on])=>el("div",on?"done cell":"cell mute",(on?"★ ":"🔒 ")+n)));
+ $("history").replaceChildren(...[...new Set(entries.map(e=>e.date))].sort().reverse().slice(0,14).flatMap(k=>[el("div","mute",k),...entries.filter(e=>e.date==k).map(e=>{
+  const row=el("div","row"),info=el("div");info.append(el("div","",e.name),el("div","mute",e.sets.map(x=>x.w?`${x.w}kg×${x.r}`:x.r).join(", ")));
+  const del=el("button","s","Delete");del.onclick=async()=>{if(del.textContent=="Delete"){del.textContent="Confirm";return}try{await store.remove(e.id)}catch(_){$("msg").textContent="Couldn't delete. Try again."}};
+  row.append(info,del);return row})]));
+ const names=[...new Set(entries.map(e=>e.name))].sort(),cur=$("pick").value;
+ $("pick").replaceChildren(...names.map(n=>{const o=el("option","",n);o.value=n;return o}));if(names.includes(cur))$("pick").value=cur;
+ trend();
+ // level-up notice
+ if(ready&&profile.accepted){if(s.level>(profile.seen||1)){profile.seen=s.level;saveProfile();notify("LEVEL UP",`You are now level ${s.level}, ${s.rank}-Rank. 3 stat points await in Status.`,"Continue")}}
+}
+function trend(){
+ const n=$("pick").value;if(!n){$("trend").replaceChildren(el("p","mute","No battles recorded yet."));return}
+ const l=entries.filter(e=>e.name==n),wt=l.some(e=>e.sets.some(x=>x.w>0)),b={};
+ for(const e of l)for(const x of e.sets){const v=Math.round(wt?x.w*(1+x.r/30):x.r);b[e.date]=Math.max(b[e.date]||0,v)}
+ const d=Object.keys(b).sort().slice(-7),max=Math.max(1,...d.map(k=>b[k])),g=svg(320,135);
+ d.forEach((k,i)=>{const x=(i+.5)*320/d.length,h=b[k]/max*90;g.add("rect",{x:x-12,y:112-h,width:24,height:h,fill:"#4cc9ff"});g.add("text",{x,y:106-h,"text-anchor":"middle"},b[k]);g.add("text",{x,y:128,"text-anchor":"middle"},k.slice(8)+"/"+k.slice(5,7))});
+ $("trend").replaceChildren(g,el("div","mute",wt?"Estimated 1-rep max, kg.":"Best single set (reps, seconds or rounds)."));
+}
+function fill(){
+ const all=[...new Set(Object.values(GATES).flatMap(g=>g[2]).flatMap(x=>[x[0],x[1]]))].concat(CINDY[0],"Extra exercise…");
+ $("ex").replaceChildren(...all.map(n=>el("option","",n)));cue();
+}
+function cue(){const n=$("ex").value;$("custom").hidden=n!="Extra exercise…";
+ const x=[...Object.values(GATES).flatMap(g=>g[2]),CINDY].find(x=>(x[0]==n||x[1]==n)&&x[4]);$("cue").textContent=x?x[4]:""}
+function choose(n,count){$("ex").value=n;cue();$("sets").replaceChildren();for(let i=0;i<count;i++)addSet()}
+const number=()=>[...$("sets").children].forEach((r,i)=>r.firstChild.textContent=i+1);
+function addSet(){
+ const last=$("sets").lastElementChild,row=el("div","set"),w=el("input"),r=el("input");
+ w.type=r.type="number";w.min=0;w.step="0.5";w.inputMode="decimal";r.inputMode="numeric";w.placeholder="kg";r.placeholder="reps / sec";
+ if(last){const i=last.querySelectorAll("input");w.value=i[0].value;r.value=i[1].value}
+ const ok=el("button","s","✓");ok.setAttribute("aria-label","Set done, start rest timer");ok.onclick=()=>{ok.classList.add("done");rest()};
+ const x=el("button","s","✕");x.setAttribute("aria-label","Remove set");x.onclick=()=>{if($("sets").children.length>1){row.remove();number()}};
+ row.append(el("span","mute"),w,r,ok,x);$("sets").append(row);number();
+}
+// sound + haptics
+let audio,mute=false;try{mute=localStorage.getItem("gs-mute")=="1"}catch(_){}
+function tone(notes,type="triangle"){if(mute)return;try{audio=audio||new AudioContext();audio.resume();notes.forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.09;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.26)})}catch(_){}}
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(_){}};
+function float(text){const n=el("div","xp",text);document.body.append(n);setTimeout(()=>n.remove(),1300)}
+// battle mode: one set at a time, rest ring between sets, saves itself
+let fight=null,tick,lock;
+const draft={get(){try{return JSON.parse(localStorage.getItem("gs-draft"))}catch(_){return null}},set(v){try{v?localStorage.setItem("gs-draft",JSON.stringify(v)):localStorage.removeItem("gs-draft")}catch(_){}}};
+async function battle(slot,name,d){
+ const prev=[...entries].reverse().find(e=>e.name==name),old=draft.get();
+ fight={name,total:need(d,slot),slot,sets:old&&old.name==name&&old.date==today()?old.sets:[],prev,rest:0};
+ fight.total=Math.max(fight.total,fight.sets.length+1);
+ $("battle").hidden=false;document.body.style.overflow="hidden";tone([220,330,440],"sawtooth");
+ try{lock=await navigator.wakeLock.request("screen")}catch(_){}
+ ask();
+}
+function close_(){clearInterval(tick);$("battle").hidden=true;document.body.style.overflow="";try{lock&&lock.release()}catch(_){}fight=null}
+function stepper(label,val,inc){const w=el("div"),row=el("div","step"),i=el("input"),m=el("button","","−"),p=el("button","","+");
+ i.type="number";i.inputMode="decimal";i.min=0;i.value=val;i.setAttribute("aria-label",label);
+ const go=k=>{i.value=Math.max(0,+((+i.value||0)+k*inc).toFixed(2));buzz(10);tone([600+k*120])};m.onclick=()=>go(-1);p.onclick=()=>go(1);
+ row.append(m,i,p);w.append(row,el("div","mute",label));w.input=i;return w}
+function pips(){const p=el("div","pips");for(let i=0;i<fight.total;i++)p.append(el("i",i<fight.sets.length?"on":""));return p}
+function ask(){
+ const n=fight.sets.length,last=fight.sets[n-1]||fight.prev?.sets[Math.min(n,fight.prev.sets.length-1)],cindy=fight.name==CINDY[0],hold=fight.name=="Plank"||fight.name=="Wall handstand";
+ const w=stepper("kg (0 for bodyweight)",last?.w||0,2.5),r=stepper(cindy?"rounds":hold?"seconds":"reps",last?.r||(cindy?5:hold?20:8),hold?5:1);
+ const x=fight.slot[4]?el("p","mute",fight.slot[4]):"";
+ const done=el("button","go",cindy?"Finish Cindy":"Complete set "+(n+1));done.style.padding="20px";
+ done.onclick=()=>{const reps=Math.floor(+r.input.value||0);if(!reps){r.input.focus();return}
+  fight.sets.push({w:Math.max(0,+w.input.value||0),r:reps});draft.set({name:fight.name,date:today(),sets:fight.sets});buzz([30,40,30]);tone([523,784]);
+  fight.sets.length>=fight.total?finish():resting()};
+ const early=el("button","item",n?"Finish early and save":"Retreat");early.onclick=()=>n?finish():close_();
+ $("arena").replaceChildren(el("div","mute","ENEMY"),el("div","big",fight.name),pips(),
+  el("div","mute",fight.prev?"Last time: "+fight.prev.sets.map(x=>x.w?`${x.w}kg×${x.r}`:x.r).join(", ")+". Beat it.":"First encounter."),x,cindy?"":w,r,done,early);
+}
+function resting(){
+ fight.rest=Date.now()+90000;
+ const g=svg(200,200);g.setAttribute("class","ring");
+ g.add("circle",{cx:100,cy:100,r:88,fill:"none",stroke:"#16244a","stroke-width":8});
+ g.add("circle",{cx:100,cy:100,r:88,fill:"none",stroke:"#4cc9ff","stroke-width":8,"stroke-dasharray":553,transform:"rotate(-90 100 100)"});
+ g.add("text",{x:100,y:110,"text-anchor":"middle"},"");
+ const skip=el("button","go","Skip rest"),more=el("button","item","+30 seconds");
+ const stop=()=>{clearInterval(tick);ask()};skip.onclick=stop;more.onclick=()=>{fight.rest+=30000;draw()};
+ $("arena").replaceChildren(el("div","big","Mana recovering"),pips(),g,skip,more);
+ function draw(){const s=Math.ceil((fight.rest-Date.now())/1000);if(s<=0){tone([880,880,1175],"square");buzz([200,100,200]);stop();return}
+  g.children[1].setAttribute("stroke-dashoffset",553*(1-Math.min(1,s/90)));g.children[2].textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+ clearInterval(tick);tick=setInterval(draw,250);draw();
+}
+async function finish(){
+ clearInterval(tick);const f=fight,before=compute(),d=today(),was=cleared(before.m[d]||[],d);
+ $("arena").replaceChildren(el("div","big","Recording…"));
+ try{await store.add({date:d,ts:Date.now(),name:f.name,sets:f.sets})}
+ catch(_){const b=el("button","go","Try again");b.onclick=finish;$("arena").replaceChildren(el("p","","Couldn't save. Your sets are still here."),b);return}
+ draft.set(null);const after=compute();close_();
+ const gain=after.xp-before.xp;
+ if(!was&&cleared(after.m[d]||[],d)){tone([392,523,659,784,1047]);buzz([100,50,100,50,300]);notify("GATE CLEARED",`The Gate of ${GATES[dow(d)][0]} has fallen. +${gain} XP this strike.`,"Claim",()=>render())}
+ else{float(d<START?"PRACTICE":"+"+Math.max(0,gain)+" XP");tone([659,988])}
+}
+function tab(n){document.querySelectorAll("nav button").forEach(o=>{o.setAttribute("aria-selected",o.dataset.t==n);$(o.dataset.t).hidden=o.dataset.t!=n});scrollTo(0,0)}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>tab(b.dataset.t));
+$("addset").onclick=addSet;$("ex").onchange=cue;$("pick").onchange=trend;
+document.querySelectorAll('#place button').forEach(b=>b.onclick=()=>{profile.place=+b.dataset.v;tone([500,700]);saveProfile();render()});
+const sndLabel=()=>$("snd").textContent="Sound: "+(mute?"off":"on");sndLabel();
+$("snd").onclick=()=>{mute=!mute;try{localStorage.setItem("gs-mute",mute?"1":"0")}catch(_){}sndLabel();tone([700,900])};
+$("export").onclick=()=>{const a=el("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({entries,profile})],{type:"application/json"}));a.download="system-backup.json";a.click()};
+$("import").onclick=()=>$("file").click();
+$("file").onchange=async()=>{try{const j=JSON.parse(await $("file").files[0].text());if(!Array.isArray(j.entries))throw 0;
+ const have=new Set(entries.map(e=>e.ts));for(const e of j.entries)if(!have.has(e.ts)&&/^\d{4}-\d\d-\d\d$/.test(e.date)&&Array.isArray(e.sets)){const{id,...x}=e;await store.add(x)}
+ profile={...profile,...j.profile};await saveProfile();render();float("RESTORED")}catch(_){$("status").textContent="That file couldn't be restored."}$("file").value=""};
+$("save").onclick=async()=>{
+ const n=$("ex").value=="Extra exercise…"?$("custom").value.trim():$("ex").value;
+ const sets=[...$("sets").children].map(r=>{const i=r.querySelectorAll("input");return{w:Math.max(0,+i[0].value||0),r:Math.floor(+i[1].value||0)}}).filter(x=>x.r>0);
+ if(!n||!sets.length){$("msg").textContent=!n?"Name the exercise first.":"Enter reps for at least one set.";return}
+ const before=compute().xp;$("save").disabled=true;
+ try{await store.add({date:today(),ts:Date.now(),name:n,sets});const gain=compute().xp-before;$("msg").textContent=today()<START?"Saved as practice. XP starts 1 January.":`${n} recorded. +${Math.max(0,gain)} XP`;$("sets").replaceChildren();addSet()}
+ catch(_){$("msg").textContent="Couldn't save. Your sets are still here."}
+ $("save").disabled=false;
+};
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function boot(){
+ ready=true;$("save").disabled=false;$("export").hidden=!store.local;$("status").textContent=store.local?"Saved on this device only.":"";render();
+ if(!profile.accepted)notify("You have been selected.","Shaurya, you meet the conditions to become a Player. Daily quests begin on 1 January. Do you accept?","Accept",()=>{profile.accepted=true;profile.seen=1;saveProfile();render()});
+}
+function localStore(){
+ const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))||f}catch(_){return f}},write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){$("status").textContent="Storage unavailable."}};
+ entries=read("grindstone",[]);profile=read("gs-profile",{});
+ store={local:true,add:async e=>{entries.push({...e,id:newId()});write("grindstone",entries);render()},remove:async id=>{entries=entries.filter(e=>e.id!=id);write("grindstone",entries);render()},saveProfile:async p=>write("gs-profile",p)};
+ boot();
+}
+async function init(){
+ fill();addSet();
+ let base=null,db=null;
+ try{if(window.claude){db=await claude.use("db");const u=await claude.use("user");if(db&&u){const id=await u.id();if(id)base="data/users/"+id+"/lists/"}}}catch(_){}
+ if(!base)return localStore();
+ const col=db.collection(base+"workouts"),prof=db.collection(base+"profile").doc("main");
+ store={add:e=>col.doc(newId()).set(e),remove:id=>col.doc(id).delete(),saveProfile:p=>prof.set(p)};
+ const fail=()=>$("status").textContent="Couldn't load your data. Close and reopen.";
+ const timer=setTimeout(()=>$("status").textContent="Still connecting…",10000);
+ const go=()=>{if(!(got.e&&got.p))return;clearTimeout(timer);ready?render():boot()};
+ col.onSnapshot(q=>{entries=q.docs.map(x=>({...x.data(),id:x.id})).sort((a,b)=>a.ts-b.ts);got.e=true;go()},fail);
+ prof.onSnapshot(x=>{profile=x.exists?JSON.parse(JSON.stringify(x.data())):{};got.p=true;go()},fail);
+}
+(()=>{const c=$("fx"),x=c.getContext("2d");if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+ const size=()=>{c.width=innerWidth;c.height=innerHeight};size();addEventListener("resize",size);
+ const p=Array.from({length:45},()=>({x:Math.random(),y:Math.random(),v:.0004+Math.random()*.0012,r:.5+Math.random()*2}));
+ (function f(){x.clearRect(0,0,c.width,c.height);for(const q of p){q.y-=q.v;if(q.y<0){q.y=1;q.x=Math.random()}x.fillStyle=q.r>1.7?"#8b6cff":"#4cc9ff";x.fillRect(q.x*c.width,q.y*c.height,q.r,q.r*2.5)}requestAnimationFrame(f)})()})();
+if("serviceWorker"in navigator&&location.protocol=="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+init();
+</script></body></html>
