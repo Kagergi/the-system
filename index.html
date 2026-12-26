@@ -9,9 +9,9 @@
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(120% 60% at 50% 0,#10204a,var(--bg) 70%) fixed var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
 main{max-width:480px;margin:0 auto;padding:14px 14px 130px}
-.win{border:1px solid var(--acc);background:#0a1128e8;box-shadow:0 0 14px #4cc9ff33,inset 0 0 22px #4cc9ff14;padding:14px;margin-bottom:14px;border-radius:4px}
+.win{border:1px solid var(--acc);background:#0a1128e8;box-shadow:0 0 14px color-mix(in srgb,var(--acc) 25%,transparent);padding:14px;margin-bottom:14px;border-radius:4px}
 h2{margin:0 0 10px;font-size:13px;letter-spacing:.22em;text-transform:uppercase;text-align:center;color:var(--acc);border-bottom:1px solid var(--line);padding-bottom:8px}
-.big{font-size:30px;font-weight:800;line-height:1.15;text-shadow:0 0 12px #4cc9ff99}
+.big{font-size:30px;font-weight:800;line-height:1.15;text-shadow:0 0 12px var(--acc)}
 .mute{color:var(--mute);font-size:13px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
 .bar{height:8px;background:#16244a;margin-top:5px;overflow:hidden}
@@ -41,7 +41,7 @@ svg text{fill:var(--mute);font-size:10px}
 [hidden]{display:none!important}
 button{transition:transform .08s,box-shadow .2s;touch-action:manipulation}button:active{transform:scale(.96);box-shadow:0 0 18px var(--acc)}
 .win{position:relative;animation:open .35s ease-out}
-.win:before,.win:after{content:"";position:absolute;width:14px;height:14px;border:2px solid #bfeaff}
+.win:before,.win:after{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--acc)}
 .win:before{top:-2px;left:-2px;border-right:0;border-bottom:0}.win:after{bottom:-2px;right:-2px;border-left:0;border-top:0}
 @keyframes open{from{opacity:0;transform:scaleY(.6)}}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.seg button[aria-pressed=true]{background:var(--acc);color:#050914;font-weight:800}
@@ -62,6 +62,7 @@ nav{padding-bottom:env(safe-area-inset-bottom)}
 <p class="mute" id="status">The System is loading…</p>
 
 <section id="quest">
+<button id="badge" class="win" style="text-align:left"></button>
 <div class="win"><h2 id="gateh">Daily quest</h2><div class="big" id="gate"></div><div class="mute" id="gatesub"></div><div class="seg" id="place"><button data-v="0">🏛 Gym</button><button data-v="1">🏠 No gym</button></div><div id="plan"></div></div>
 <div class="win" id="penalty" hidden></div>
 <div class="win"><h2>Recovery quests</h2><div id="habits"></div></div>
@@ -82,6 +83,8 @@ nav{padding-bottom:env(safe-area-inset-bottom)}
 <div class="win"><h2>Status</h2><div class="row"><div><div class="mute">Name</div><b>Shaurya · Player</b><div class="mute" id="title"></div></div><div style="text-align:right"><div class="big" id="rank"></div><div class="mute" id="level"></div></div></div>
 <div class="bar"><i id="xpbar"></i></div><div class="mute" id="xptext"></div>
 <div class="grid" id="stats" style="margin-top:12px"></div><div class="mute" id="free" style="margin-top:8px"></div></div>
+<div class="win"><h2>Rank ascension</h2><div id="ladder"></div></div>
+<div class="win"><h2>The three stages</h2><div id="road"></div></div>
 <div class="win"><h2>Physique map</h2><div id="radar"></div><div id="muscles"></div></div>
 <div class="win"><h2>Last 5 weeks</h2><div class="cal" id="cal"></div></div>
 <div class="win"><h2>Strength trend</h2><select id="pick" aria-label="Exercise trend"></select><div id="trend"></div></div>
@@ -94,16 +97,35 @@ nav{padding-bottom:env(safe-area-inset-bottom)}
 <script>
 const START="2027-01-01";
 // [gym name, no-gym name, muscle, rep target, cue]
-const GATES={
-1:["Zeus","Back + Shoulders",[["Lat pulldown","Backpack row","Back"],["Dumbbell shoulder press","Pike push-up","Shoulders"],["Lateral raise","Backpack lateral raise","Shoulders"]]],
-2:["Hercules","Chest + Arms",[["Bench press","Push-up","Chest"],["Dumbbell curl","Backpack curl","Arms"],["Cable triceps pushdown","Chair dip","Arms"]]],
-3:["Hermes","Legs",[["Back squat","Bulgarian split squat","Legs"],["Romanian deadlift","Single-leg glute bridge","Legs"],["Walking lunge","Reverse lunge","Legs"]]],
-4:["Spidey","Skills",[["Pull-up","Table inverted row","Back","3–8"],["Wall handstand","Wall handstand","Shoulders","15–30 sec","Clear the space and learn how to step down safely first."],["Spiderman push-up","Spiderman push-up","Chest","6–10"]]],
-5:["Apollo","Upper body + Push-up plus",[["Incline dumbbell press","Decline push-up","Chest"],["Seated cable row","Table inverted row","Back"],["Push-up plus","Push-up plus","Shoulders","8–12","At the top of a push-up, push the floor away to spread your shoulder blades."]]],
-6:["Atlas","Legs + Core",[["Leg press","Tempo bodyweight squat","Legs"],["Hanging knee raise","Lying leg raise","Core"],["Plank","Plank","Core","30–45 sec"]]]};
-const CINDY=["Cindy rounds","Cindy rounds","Back","rounds in 20 min","One round: 5 pull-ups, 10 push-ups, 15 air squats. Log total rounds as reps."];
+// [gym, no gym, muscle, rep target, cue]
+const HOLD="30–45 sec";
+const PLUS=["Push-up plus","Push-up plus","Shoulders","8–15","At the top of a push-up, push the floor away to spread your shoulder blades."];
+const FIRST={
+1:[["Lat pulldown","Backpack row","Back"],["Dumbbell shoulder press","Pike push-up","Shoulders"],["Lateral raise","Backpack lateral raise","Shoulders"]],
+2:[["Bench press","Push-up","Chest"],["Dumbbell curl","Backpack curl","Arms"],["Cable triceps pushdown","Chair dip","Arms"]],
+3:[["Back squat","Bulgarian split squat","Legs"],["Romanian deadlift","Single-leg glute bridge","Legs"],["Walking lunge","Reverse lunge","Legs"]],
+4:[["Pull-up","Table inverted row","Back","3–8"],["Wall handstand","Wall handstand","Shoulders","15–30 sec","Clear the space and learn how to step down safely first."],["Spiderman push-up","Spiderman push-up","Chest","6–10"]],
+5:[["Incline dumbbell press","Decline push-up","Chest"],["Seated cable row","Table inverted row","Back"],PLUS],
+6:[["Leg press","Tempo bodyweight squat","Legs"],["Hanging knee raise","Lying leg raise","Core"],["Plank","Plank","Core",HOLD]]};
+const CINDY=["Cindy rounds","Cindy rounds","Back","rounds in 20 min","20 minutes, as many rounds as you can: 5 pull-ups, 10 push-ups, 15 air squats. Use band or negative pull-ups if needed. Log total rounds as reps."];
+const LATER={
+1:[["Barbell row","Tempo backpack row","Back"],["Barbell overhead press","Elevated pike push-up","Shoulders"],["Lat pulldown","Table inverted row","Back"],["Lateral raise","Backpack lateral raise","Shoulders"]],
+2:[["Bench press","Deficit push-up","Chest"],["Incline dumbbell press","Decline push-up","Chest"],["Barbell curl","Backpack curl","Arms"],["Skull crusher","Diamond push-up","Arms"]],
+3:[["Back squat","Bulgarian split squat","Legs"],["Romanian deadlift","Single-leg Romanian deadlift","Legs"],["Walking lunge","Jump squat","Legs"],["Standing calf raise","Single-leg calf raise","Legs"]],
+4:[CINDY],
+5:[["Weighted push-up","Archer push-up","Chest"],["Pull-up","Table inverted row","Back"],["Seated cable row","Backpack row","Back"],PLUS],
+6:[["Deadlift","Backpack good morning","Legs"],["Leg press","Pistol squat to chair","Legs"],["Hanging leg raise","V-up","Core"],["Plank","Plank","Core","45–75 sec"]]};
+const NAMES={1:["Zeus","Thor"],2:["Hercules","Poseidon"],3:["Achilles","Hermes"],4:["Spidey","Cindy"],5:["Apollo","Hanuman"],6:["Atlas","Kalki"]};
+const FOCUS={1:"Back + Shoulders",2:"Chest + Arms",3:"Legs",4:"Skills",5:"Upper body + Push-up plus",6:"Legs + Core"};
+// stage changes every 4 months
+const STAGES=[["2027-01-01","Stage I · Awakening","3 moves · 3 sets (2 until 14 Jan) · 8–12 reps"],["2027-05-01","Stage II · Ascension","4 moves · 3 sets · heavier first lift"],["2027-09-01","Stage III · Apotheosis","4 moves · 4 sets · heaviest first lift"]];
+const stageOf=d=>d<STAGES[1][0]?0:d<STAGES[2][0]?1:2;
+const gateOf=d=>{const w=dow(d);return w?{name:NAMES[w][stageOf(d)?1:0],focus:w==4&&stageOf(d)?"Cindy":FOCUS[w],list:(stageOf(d)?LATER:FIRST)[w]}:null};
+const ALL=[...Object.values(FIRST),...Object.values(LATER)].flat();
+// [letter, title, gates cleared, pull-ups, push-ups, plank seconds, colour]
+const LADDER=[["E","Mortal",0,0,0,0,"#4cc9ff"],["D","Warrior",20,3,15,45,"#5ef2b0"],["C","Spartan",60,6,25,60,"#ffb454"],["B","Hero",110,10,35,90,"#ff7a85"],["A","Demigod",180,14,45,120,"#b98bff"],["S","Greek God",260,18,55,150,"#ffd34d"]];
+const REQ=["Gates cleared","Pull-ups in one set","Push-ups in one set","Plank seconds"];
 const MUSCLES=["Back","Shoulders","Chest","Arms","Legs","Core"];
-const RANKS=[["S",40],["A",28],["B",18],["C",10],["D",5],["E",1]];
 const BOSSES=["Iron Golem","Frost Wyrm","Stone Titan","Ash Hydra","Storm Colossus","Night Minotaur"];
 const HABITS=[["sleep","Slept 7+ hours"],["protein","Ate protein with every meal"],["mobility","Stretched or did mobility"]];
 const $=id=>document.getElementById(id);
@@ -113,15 +135,15 @@ const num=s=>Math.round(Date.parse(s+"T00:00:00Z")/864e5);
 const str=n=>new Date(n*864e5).toISOString().slice(0,10);
 const dow=d=>new Date(d+"T00:00:00Z").getUTCDay();
 const today=()=>day(new Date());
-const target=d=>d<"2027-01-15"?2:3;
+const target=d=>d<"2027-01-15"?2:stageOf(d)==2?4:3;
 let entries=[],profile={},store,ready=false,got={e:false,p:false};
 
-const slots=d=>{const g=GATES[dow(d)];if(!g)return[];return dow(d)==4&&profile.cindy?[CINDY]:g[2]};
-const need=(d,s)=>s===CINDY?1:target(d);
+const slots=d=>gateOf(d)?.list||[];
+const need=(d,s)=>s===CINDY||s.trial?1:target(d);
+const reps=(d,x,i)=>x[3]||(stageOf(d)==0?"8–12":stageOf(d)==1?(i?"10–12":"6–10"):(i?"10–15":"5–8"));
 const hit=(list,d,s)=>list.some(e=>(e.name==s[0]||e.name==s[1])&&e.sets.length>=need(d,s));
-// a saved Cindy entry also clears its day if the switch is changed later
-const cleared=(list,d)=>{const s=slots(d);return (s.length&&s.every(x=>hit(list,d,x)))||(dow(d)==4&&list.some(e=>e.name==CINDY[0]))};
-const muscleOf=n=>{if(n==CINDY[0])return"Back";for(const g of Object.values(GATES))for(const s of g[2])if(s[0]==n||s[1]==n)return s[2];return null};
+const cleared=(list,d)=>{const s=slots(d);return s.length>0&&s.every(x=>hit(list,d,x))};
+const muscleOf=n=>{if(n==CINDY[0])return"Back";const x=ALL.find(x=>x[0]==n||x[1]==n);return x?x[2]:null};
 const habitsOn=d=>(profile.habits||{})[d]||[];
 const weekStart=d=>{const n=num(d);return n-(dow(d)+6)%7};
 
@@ -145,8 +167,9 @@ function compute(){
  for(const d of days){run=p!=null&&d-p<=2?run+1:1;p=d;best=Math.max(best,run)}
  if(p!=null&&num(t)-p<=2)streak=run;
  const bestSet=names=>Math.max(0,...entries.filter(e=>e.date>=START&&names.includes(e.name)).flatMap(e=>e.sets.map(x=>x.r)));
- return{m,xp,level,nxt,left,streak,best,sets,reps,mus,clears,raids,raidGoal,habitCount,rank:RANKS.find(r=>level>=r[1])[0],
-  pull:bestSet(["Pull-up"]),hand:bestSet(["Wall handstand"]),push:bestSet(["Push-up","Spiderman push-up","Decline push-up","Push-up plus"]),squat:bestSet(["Tempo bodyweight squat"])};
+ const pull=bestSet(["Pull-up"]),push=bestSet(["Push-up","Spiderman push-up","Decline push-up"]),plank=bestSet(["Plank"]);
+ const feats=[clears.length,pull,push,plank];let ri=0;while(ri<5&&feats.every((v,i)=>v>=LADDER[ri+1][i+2]))ri++;
+ return{m,xp,level,nxt,left,streak,best,sets,reps,mus,clears,raids,raidGoal,habitCount,rank:LADDER[ri][0],ri,feats,pull,push,hand:bestSet(["Wall handstand"])};
 }
 
 const saveProfile=async()=>{try{await store.saveProfile(profile)}catch(_){$("status").textContent="Couldn't save that. Try again."}};
@@ -157,19 +180,19 @@ const svg=(W,H)=>{const ns="http://www.w3.org/2000/svg",s=document.createElement
  s.add=(t,a,x)=>{const n=document.createElementNS(ns,t);for(const k in a)n.setAttribute(k,a[k]);if(x!=null)n.textContent=x;s.appendChild(n)};return s};
 
 function render(){
- const s=compute(),t=today(),pre=t<START,d=pre?START:t,g=GATES[dow(d)],list=s.m[d]||[],pl=+(profile.place||0);
+ const s=compute(),t=today(),pre=t<START,d=pre?START:t,g=gateOf(d),list=s.m[d]||[],pl=+(profile.place||0);
  document.querySelectorAll('#place button').forEach(b=>b.setAttribute("aria-pressed",+b.dataset.v==pl));
  $("gateh").textContent=pre?"First quest · 1 January":"Daily quest";
- $("gate").textContent=g?"Gate of "+g[0]:"Hypnos";
- $("gatesub").textContent=g?(cleared(list,d)&&!pre?"CLEARED · +100 XP":g[1]+" · clear all for +100 XP"):"Rest day. The System orders you to recover.";
- $("plan").replaceChildren(...slots(d).map(x=>{const ok=!pre&&hit(list,d,x);
-  const b=el("button","item"+(ok?" done":""),(ok?"✓ ":"◇ ")+x[pl]+" · "+(x===CINDY?x[3]:need(d,x)+" × "+(x[3]||"8–12")));
+ $("gate").textContent=g?"Gate of "+g.name:"Hypnos";
+ $("gatesub").textContent=g?(cleared(list,d)&&!pre?"CLEARED · +100 XP":g.focus+" · "+STAGES[stageOf(d)][1]+" · clear all for +100 XP"):"Rest day. The System orders you to recover.";
+ $("plan").replaceChildren(...slots(d).map((x,i)=>{const ok=!pre&&hit(list,d,x);
+  const b=el("button","item"+(ok?" done":""),(ok?"✓ ":"◇ ")+x[pl]+" · "+(x===CINDY?"20 min, aim "+(stageOf(d)==1?8:12)+"+ rounds":need(d,x)+" × "+reps(d,x,i)));
   b.onclick=()=>battle(x,x[pl],d);return b}));
  // penalty: last training day was missed
  let y=num(t)-1;if(dow(str(y))==0)y--;const yd=str(y),done=(profile.penalty||[]).includes(yd);
  $("penalty").hidden=!(yd>=START&&!cleared(s.m[yd]||[],yd)&&!done);
  if(!$("penalty").hidden){const b=el("button","go","Penalty served");b.onclick=()=>{profile.penalty=[...(profile.penalty||[]),yd];saveProfile();render()};
-  $("penalty").replaceChildren(el("h2","","Penalty quest"),el("div","",`You left the ${GATES[dow(yd)][0]} gate uncleared. Take a 10-minute walk.`),b)}
+  $("penalty").replaceChildren(el("h2","","Penalty quest"),el("div","",`You left the ${gateOf(yd).name} gate uncleared. Take a 10-minute walk.`),b)}
  $("habits").replaceChildren(...HABITS.map(([k,n])=>{const ok=habitsOn(t).includes(k),b=el("button","item"+(ok?" done":""),(ok?"✓ ":"◇ ")+n+" · +10 XP");
   b.disabled=pre;b.onclick=()=>{const h=habitsOn(t);profile.habits={...profile.habits,[t]:ok?h.filter(z=>z!=k):[...h,k]};saveProfile();render()};return b}));
  const w=weekStart(d),goal=s.raidGoal(w),c=s.clears.filter(x=>weekStart(x)==w).length,boss=BOSSES[Math.floor((w-weekStart(START))/7)%6];
@@ -185,19 +208,31 @@ function render(){
  const mr=v=>v>=600?"S":v>=350?"A":v>=200?"B":v>=100?"C":v>=40?"D":"E";
  const r=svg(300,230),max=Math.max(20,...Object.values(s.mus)),pt=(i,f)=>[150+85*f*Math.sin(i*Math.PI/3),115-85*f*Math.cos(i*Math.PI/3)];
  for(const f of[.33,.66,1])r.add("polygon",{points:MUSCLES.map((_,i)=>pt(i,f)).join(" "),fill:"none",stroke:"#23407a"});
- r.add("polygon",{points:MUSCLES.map((k,i)=>pt(i,Math.max(.05,s.mus[k]/max))).join(" "),fill:"#4cc9ff55",stroke:"#4cc9ff","stroke-width":2});
+ r.add("polygon",{points:MUSCLES.map((k,i)=>pt(i,Math.max(.05,s.mus[k]/max))).join(" "),fill:"var(--acc)","fill-opacity":.3,stroke:"var(--acc)","stroke-width":2});
  MUSCLES.forEach((k,i)=>{const[x,y]=pt(i,1.22);r.add("text",{x,y:y+3,"text-anchor":"middle"},k+" "+mr(s.mus[k]))});
  $("radar").replaceChildren(r);
  $("muscles").replaceChildren(el("div","mute","Muscle ranks rise with total sets: D 40, C 100, B 200, A 350, S 600."));
  const from=weekStart(t)-28;
  $("cal").replaceChildren(..."MTWTFSS".split("").map(x=>el("span","mute",x)),...Array.from({length:35},(_,i)=>{const k=str(from+i);
   return el("i",s.m[k]?"on":(k>=START&&k<t&&dow(k)!=0?"miss":""),+k.slice(8))}));
+ const me=LADDER[s.ri],nx=LADDER[s.ri+1];
+ document.documentElement.style.setProperty("--acc",me[6]);
+ const part=nx?Math.round(25*s.feats.reduce((a,v,i)=>a+Math.min(1,v/nx[i+2]),0)):100;
+ $("rank").textContent=me[0]+"-Rank";
+ $("badge").replaceChildren(el("div","big",me[0]+"-Rank · "+me[1]),el("div","mute",nx?`${part}% of the way to ${nx[0]}-Rank ${nx[1]}. Tap to see what's left.`:"The summit. Hold it."),bar(part));
+ const rows=LADDER.map((r,i)=>{const c=el("div","cell"+(i<=s.ri?" done":i>s.ri+1?" mute":""));c.style.borderColor=r[6];c.style.marginTop="6px";
+  c.append(el("div","",(i<s.ri?"✓ ":i==s.ri?"▶ ":"🔒 ")+r[0]+"-Rank · "+r[1]+(i==s.ri?" (you)":"")));
+  if(i>s.ri+1)c.append(el("div","",`${r[2]} gates · ${r[3]} pull-ups · ${r[4]} push-ups · ${r[5]}s plank`));
+  if(i==s.ri+1)REQ.forEach((n,k)=>{const h=el("div","row");h.append(el("span","mute",n),el("b","",`${Math.min(s.feats[k],r[k+2])} / ${r[k+2]}`));c.append(h,bar(100*s.feats[k]/r[k+2]))});
+  return c}).reverse();
+ const trials=["Pull-up","Push-up","Plank"].map(n=>{const b=el("button","item","⚔ Rank trial: "+n+" (one max set, clean form)");
+  b.onclick=()=>{const x=[n,n,muscleOf(n)];x.trial=true;battle(x,n,today())};return b});
+ $("ladder").replaceChildren(...rows,...trials);
+ $("road").replaceChildren(...STAGES.map((x,i)=>{const c=el("div","cell"+(i==stageOf(d)?" done":""));c.style.marginTop="6px";
+  c.append(el("b","",x[1]),el("div","mute","From "+new Date(x[0]+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})+" · "+x[2]),el("div","mute",Object.values(NAMES).map(n=>n[i?1:0]).join(" · ")+" · Hypnos"));return c}));
  const sk=[["First Gate: clear one day",s.clears.length>=1],["Raider: defeat a weekly boss",s.raids>=1],["Unbroken: 7-session streak",s.best>=7],["Skyward Grip: 5 pull-ups in a set",s.pull>=5],["Olympian Grip: 12 pull-ups in a set",s.pull>=12],["Inverted: 30-second wall handstand",s.hand>=30],["Iron Chest: 30 push-ups in a set",s.push>=30],["Gate Breaker: 50 gates cleared",s.clears.length>=50],["Demigod: 1,000 total sets",s.sets>=1000],["Greek God: reach S-Rank",s.rank=="S"]];
  $("title").textContent="Title: "+([...sk].reverse().find(x=>x[1])?.[0].split(":")[0]||"The Unawakened");
- const ready_=s.pull>=5&&s.push>=10&&s.squat>=15;
- const job=el("button","item"+(profile.cindy?" done":""),profile.cindy?"Job change: Thursday is now Cindy (tap to revert)":ready_?"Job change ready: replace Spidey with Cindy":`Job change locked: Cindy. Pull-ups ${s.pull}/5, push-ups ${s.push}/10, squats ${s.squat}/15`);
- job.disabled=!profile.cindy&&!ready_;job.onclick=()=>{profile.cindy=!profile.cindy;saveProfile();fill();render()};
- $("skills").replaceChildren(job,...sk.map(([n,on])=>el("div",on?"done cell":"cell mute",(on?"★ ":"🔒 ")+n)));
+ $("skills").replaceChildren(...sk.map(([n,on])=>el("div",on?"done cell":"cell mute",(on?"★ ":"🔒 ")+n)));
  $("history").replaceChildren(...[...new Set(entries.map(e=>e.date))].sort().reverse().slice(0,14).flatMap(k=>[el("div","mute",k),...entries.filter(e=>e.date==k).map(e=>{
   const row=el("div","row"),info=el("div");info.append(el("div","",e.name),el("div","mute",e.sets.map(x=>x.w?`${x.w}kg×${x.r}`:x.r).join(", ")));
   const del=el("button","s","Delete");del.onclick=async()=>{if(del.textContent=="Delete"){del.textContent="Confirm";return}try{await store.remove(e.id)}catch(_){$("msg").textContent="Couldn't delete. Try again."}};
@@ -205,6 +240,11 @@ function render(){
  const names=[...new Set(entries.map(e=>e.name))].sort(),cur=$("pick").value;
  $("pick").replaceChildren(...names.map(n=>{const o=el("option","",n);o.value=n;return o}));if(names.includes(cur))$("pick").value=cur;
  trend();
+ // rank-up and stage notices
+ if(ready&&profile.accepted){
+  if(s.ri>(profile.rankSeen||0)){profile.rankSeen=s.ri;saveProfile();tone([262,330,392,523,659,784]);buzz([100,60,100,60,400]);notify(me[0]+"-RANK",`RANK UP. You are no longer what you were, Shaurya. You are now: ${me[1]}.`,"Rise")}
+  if(stageOf(d)>(profile.stageSeen||0)){profile.stageSeen=stageOf(d);saveProfile();notify(STAGES[stageOf(d)][1],"Your gates have evolved. New names, harder trials. Check today's quest.","Enter")}
+ }
  // level-up notice
  if(ready&&profile.accepted){if(s.level>(profile.seen||1)){profile.seen=s.level;saveProfile();notify("LEVEL UP",`You are now level ${s.level}, ${s.rank}-Rank. 3 stat points await in Status.`,"Continue")}}
 }
@@ -213,15 +253,15 @@ function trend(){
  const l=entries.filter(e=>e.name==n),wt=l.some(e=>e.sets.some(x=>x.w>0)),b={};
  for(const e of l)for(const x of e.sets){const v=Math.round(wt?x.w*(1+x.r/30):x.r);b[e.date]=Math.max(b[e.date]||0,v)}
  const d=Object.keys(b).sort().slice(-7),max=Math.max(1,...d.map(k=>b[k])),g=svg(320,135);
- d.forEach((k,i)=>{const x=(i+.5)*320/d.length,h=b[k]/max*90;g.add("rect",{x:x-12,y:112-h,width:24,height:h,fill:"#4cc9ff"});g.add("text",{x,y:106-h,"text-anchor":"middle"},b[k]);g.add("text",{x,y:128,"text-anchor":"middle"},k.slice(8)+"/"+k.slice(5,7))});
+ d.forEach((k,i)=>{const x=(i+.5)*320/d.length,h=b[k]/max*90;g.add("rect",{x:x-12,y:112-h,width:24,height:h,fill:"var(--acc)"});g.add("text",{x,y:106-h,"text-anchor":"middle"},b[k]);g.add("text",{x,y:128,"text-anchor":"middle"},k.slice(8)+"/"+k.slice(5,7))});
  $("trend").replaceChildren(g,el("div","mute",wt?"Estimated 1-rep max, kg.":"Best single set (reps, seconds or rounds)."));
 }
 function fill(){
- const all=[...new Set(Object.values(GATES).flatMap(g=>g[2]).flatMap(x=>[x[0],x[1]]))].concat(CINDY[0],"Extra exercise…");
+ const all=[...new Set(ALL.flatMap(x=>[x[0],x[1]]))].concat("Extra exercise…");
  $("ex").replaceChildren(...all.map(n=>el("option","",n)));cue();
 }
 function cue(){const n=$("ex").value;$("custom").hidden=n!="Extra exercise…";
- const x=[...Object.values(GATES).flatMap(g=>g[2]),CINDY].find(x=>(x[0]==n||x[1]==n)&&x[4]);$("cue").textContent=x?x[4]:""}
+ const x=ALL.find(x=>(x[0]==n||x[1]==n)&&x[4]);$("cue").textContent=x?x[4]:""}
 function choose(n,count){$("ex").value=n;cue();$("sets").replaceChildren();for(let i=0;i<count;i++)addSet()}
 const number=()=>[...$("sets").children].forEach((r,i)=>r.firstChild.textContent=i+1);
 function addSet(){
@@ -263,14 +303,14 @@ function ask(){
   fight.sets.push({w:Math.max(0,+w.input.value||0),r:reps});draft.set({name:fight.name,date:today(),sets:fight.sets});buzz([30,40,30]);tone([523,784]);
   fight.sets.length>=fight.total?finish():resting()};
  const early=el("button","item",n?"Finish early and save":"Retreat");early.onclick=()=>n?finish():close_();
- $("arena").replaceChildren(el("div","mute","ENEMY"),el("div","big",fight.name),pips(),
+ $("arena").replaceChildren(el("div","mute",fight.slot.trial?"RANK TRIAL":"GATE OF "+(gateOf(today()<START?START:today())?.name||"HYPNOS").toUpperCase()),el("div","big",fight.name),pips(),
   el("div","mute",fight.prev?"Last time: "+fight.prev.sets.map(x=>x.w?`${x.w}kg×${x.r}`:x.r).join(", ")+". Beat it.":"First encounter."),x,cindy?"":w,r,done,early);
 }
 function resting(){
  fight.rest=Date.now()+90000;
  const g=svg(200,200);g.setAttribute("class","ring");
  g.add("circle",{cx:100,cy:100,r:88,fill:"none",stroke:"#16244a","stroke-width":8});
- g.add("circle",{cx:100,cy:100,r:88,fill:"none",stroke:"#4cc9ff","stroke-width":8,"stroke-dasharray":553,transform:"rotate(-90 100 100)"});
+ g.add("circle",{cx:100,cy:100,r:88,fill:"none",stroke:"var(--acc)","stroke-width":8,"stroke-dasharray":553,transform:"rotate(-90 100 100)"});
  g.add("text",{x:100,y:110,"text-anchor":"middle"},"");
  const skip=el("button","go","Skip rest"),more=el("button","item","+30 seconds");
  const stop=()=>{clearInterval(tick);ask()};skip.onclick=stop;more.onclick=()=>{fight.rest+=30000;draw()};
@@ -286,12 +326,12 @@ async function finish(){
  catch(_){const b=el("button","go","Try again");b.onclick=finish;$("arena").replaceChildren(el("p","","Couldn't save. Your sets are still here."),b);return}
  draft.set(null);const after=compute();close_();
  const gain=after.xp-before.xp;
- if(!was&&cleared(after.m[d]||[],d)){tone([392,523,659,784,1047]);buzz([100,50,100,50,300]);notify("GATE CLEARED",`The Gate of ${GATES[dow(d)][0]} has fallen. +${gain} XP this strike.`,"Claim",()=>render())}
+ if(!was&&cleared(after.m[d]||[],d)){tone([392,523,659,784,1047]);buzz([100,50,100,50,300]);notify("GATE CLEARED",`The Gate of ${gateOf(d).name} has fallen. +${gain} XP this strike.`,"Claim",()=>render())}
  else{float(d<START?"PRACTICE":"+"+Math.max(0,gain)+" XP");tone([659,988])}
 }
 function tab(n){document.querySelectorAll("nav button").forEach(o=>{o.setAttribute("aria-selected",o.dataset.t==n);$(o.dataset.t).hidden=o.dataset.t!=n});scrollTo(0,0)}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>tab(b.dataset.t));
-$("addset").onclick=addSet;$("ex").onchange=cue;$("pick").onchange=trend;
+$("addset").onclick=addSet;$("badge").onclick=()=>{tab("statusw");$("ladder").scrollIntoView()};$("ex").onchange=cue;$("pick").onchange=trend;
 document.querySelectorAll('#place button').forEach(b=>b.onclick=()=>{profile.place=+b.dataset.v;tone([500,700]);saveProfile();render()});
 const sndLabel=()=>$("snd").textContent="Sound: "+(mute?"off":"on");sndLabel();
 $("snd").onclick=()=>{mute=!mute;try{localStorage.setItem("gs-mute",mute?"1":"0")}catch(_){}sndLabel();tone([700,900])};
@@ -336,7 +376,7 @@ async function init(){
 (()=>{const c=$("fx"),x=c.getContext("2d");if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
  const size=()=>{c.width=innerWidth;c.height=innerHeight};size();addEventListener("resize",size);
  const p=Array.from({length:45},()=>({x:Math.random(),y:Math.random(),v:.0004+Math.random()*.0012,r:.5+Math.random()*2}));
- (function f(){x.clearRect(0,0,c.width,c.height);for(const q of p){q.y-=q.v;if(q.y<0){q.y=1;q.x=Math.random()}x.fillStyle=q.r>1.7?"#8b6cff":"#4cc9ff";x.fillRect(q.x*c.width,q.y*c.height,q.r,q.r*2.5)}requestAnimationFrame(f)})()})();
+ (function f(){x.clearRect(0,0,c.width,c.height);for(const q of p){q.y-=q.v;if(q.y<0){q.y=1;q.x=Math.random()}x.fillStyle=q.r>1.7?"#8b6cff":document.documentElement.style.getPropertyValue("--acc")||"#4cc9ff";x.fillRect(q.x*c.width,q.y*c.height,q.r,q.r*2.5)}requestAnimationFrame(f)})()})();
 if("serviceWorker"in navigator&&location.protocol=="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 init();
 </script></body></html>
